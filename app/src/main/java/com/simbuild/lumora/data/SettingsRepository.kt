@@ -58,6 +58,7 @@ class SettingsRepository(context: Context) {
         val showSender = booleanPreferencesKey("preview_show_sender")
         val privacyMode = booleanPreferencesKey("preview_privacy_mode")
         val allowedPackages = stringSetPreferencesKey("preview_allowed_packages")
+        val openClockOnLaunch = booleanPreferencesKey("open_clock_on_launch")
         val customThemes = stringPreferencesKey("custom_themes_json")
     }
 
@@ -115,6 +116,7 @@ class SettingsRepository(context: Context) {
             showSender = p[K.showSender],
             privacyMode = p[K.privacyMode],
             allowedPackages = p[K.allowedPackages],
+            openClockOnLaunch = p[K.openClockOnLaunch],
         ),
     )
 
@@ -142,5 +144,6 @@ class SettingsRepository(context: Context) {
         p[K.showSender] = s.preview.showSender
         p[K.privacyMode] = s.preview.privacyMode
         p[K.allowedPackages] = s.preview.allowedPackages
+        p[K.openClockOnLaunch] = s.openClockOnLaunch
     }
 }

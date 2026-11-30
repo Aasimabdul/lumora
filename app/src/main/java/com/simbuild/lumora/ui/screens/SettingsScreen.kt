@@ -40,6 +40,7 @@ fun SettingsScreen(
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
 
         SectionCard("Clock") {
+            SwitchRow("Open the clock when Lumora starts", settings.openClockOnLaunch) { onChange { copy(openClockOnLaunch = it) } }
             SwitchRow("24-hour time", settings.use24Hour) { onChange { copy(use24Hour = it) } }
             SwitchRow("Show date", settings.showDate) { onChange { copy(showDate = it) } }
             SwitchRow("Show battery", settings.showBattery) { onChange { copy(showBattery = it) } }

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 
 /** A titled, outlined group of related controls. */
@@ -26,4 +27,14 @@ fun SectionCard(title: String, modifier: Modifier = Modifier, content: @Composab
             content()
         }
     }
+}
+
+/**
+ * True when the window is wider than it is tall. Based on the window size rather than the device
+ * orientation, so it is also right in split-screen and on foldables.
+ */
+@Composable
+fun isLandscape(): Boolean {
+    val c = LocalConfiguration.current
+    return c.screenWidthDp > c.screenHeightDp
 }

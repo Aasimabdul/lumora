@@ -8,8 +8,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
@@ -19,6 +24,8 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +49,7 @@ import com.simbuild.lumora.core.theme.CustomTheme
 import com.simbuild.lumora.core.theme.CustomThemes
 import com.simbuild.lumora.core.theme.ThemeCatalog
 import com.simbuild.lumora.ui.LumoraTheme
+import com.simbuild.lumora.ui.isLandscape
 import com.simbuild.lumora.ui.clock.rememberBattery
 import com.simbuild.lumora.ui.screens.CustomizeScreen
 import com.simbuild.lumora.ui.screens.DashboardScreen
@@ -112,6 +120,17 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Launch straight into the full-screen clock on a fresh start. Decided once, from the stored
+        // settings as they were at launch (saved across rotation), so turning the option on later or
+        // coming back from the clock with Back never re-opens it.
+        var launchHandled by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (!launchHandled) {
+                launchHandled = true
+                if (settings.onboardingDone && settings.openClockOnLaunch) startStandby()
+            }
+        }
+
         if (!settings.onboardingDone) {
             OnboardingScreen(onDone = { update { copy(onboardingDone = true) } })
             return
@@ -128,23 +147,8 @@ class MainActivity : ComponentActivity() {
             tab = Tab.CUSTOMIZE
         }
 
-        Scaffold(
-            containerColor = Color.Black,
-            bottomBar = {
-                NavigationBar(containerColor = Color(0xFF0D1B2A)) {
-                    Tab.entries.forEach {
-                        NavigationBarItem(
-                            selected = tab == it,
-                            onClick = { tab = it },
-                            icon = { Icon(it.icon, contentDescription = null) },
-                            label = { Text(it.label, maxLines = 1) },
-                            alwaysShowLabel = true,
-                        )
-                    }
-                }
-            },
-        ) { padding ->
-            val m = Modifier.padding(padding)
+        @Composable
+        fun Body(m: Modifier) {
             when (tab) {
                 Tab.HOME -> DashboardScreen(
                     settings = settings,
@@ -213,6 +217,50 @@ class MainActivity : ComponentActivity() {
                     onChange = update,
                     modifier = m,
                 )
+            }
+        }
+
+        val landscape = isLandscape()
+        Scaffold(
+            containerColor = Color.Black,
+            bottomBar = {
+                // In landscape the bar would take a quarter of a small screen's height, so a side rail is used instead.
+                if (!landscape) {
+                    NavigationBar(containerColor = Color(0xFF0D1B2A)) {
+                        Tab.entries.forEach {
+                            NavigationBarItem(
+                                selected = tab == it,
+                                onClick = { tab = it },
+                                icon = { Icon(it.icon, contentDescription = null) },
+                                label = { Text(it.label, maxLines = 1) },
+                                alwaysShowLabel = true,
+                            )
+                        }
+                    }
+                }
+            },
+        ) { padding ->
+            if (landscape) {
+                Row(Modifier.padding(padding).fillMaxSize()) {
+                    NavigationRail(
+                        containerColor = Color(0xFF0D1B2A),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        modifier = Modifier.fillMaxHeight().verticalScroll(rememberScrollState()),
+                    ) {
+                        Tab.entries.forEach {
+                            NavigationRailItem(
+                                selected = tab == it,
+                                onClick = { tab = it },
+                                icon = { Icon(it.icon, contentDescription = null) },
+                                label = { Text(it.label, maxLines = 1) },
+                                alwaysShowLabel = true,
+                            )
+                        }
+                    }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { Body(Modifier) }
+                }
+            } else {
+                Body(Modifier.padding(padding))
             }
         }
     }
