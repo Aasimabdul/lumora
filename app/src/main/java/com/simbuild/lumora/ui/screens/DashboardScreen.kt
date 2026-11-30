@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import com.simbuild.lumora.core.theme.CustomTheme
 import com.simbuild.lumora.core.theme.ThemeCatalog
 import com.simbuild.lumora.service.NotificationAccess
 import com.simbuild.lumora.ui.SectionCard
+import com.simbuild.lumora.ui.isLandscape
 import com.simbuild.lumora.ui.clock.ThemeSurface
 import com.simbuild.lumora.ui.clock.rememberClockFrame
 
@@ -49,14 +51,13 @@ fun DashboardScreen(
     val frame = rememberClockFrame(settings)
     val heroShape = RoundedCornerShape(20.dp)
 
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Lumora", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-        Text("Your Night. Your Time.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(16.dp))
+    val landscape = isLandscape()
 
+    @Composable
+    fun Hero(m: Modifier) {
         Box(
             Modifier
-                .fillMaxWidth()
+                .then(m)
                 .aspectRatio(16f / 10f)
                 .clip(heroShape)
                 .background(Color.Black)
@@ -74,8 +75,10 @@ fun DashboardScreen(
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
-        Spacer(Modifier.height(16.dp))
+    }
 
+    @Composable
+    fun Actions() {
         Button(
             onClick = onStartStandby,
             shape = RoundedCornerShape(16.dp),
@@ -102,6 +105,31 @@ fun DashboardScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
+    }
+
+    @Composable
+    fun Header() {
+        Text("Lumora", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+        Text("Your Night. Your Time.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(16.dp))
+    }
+
+    if (landscape) {
+        // Side by side so the preview is not stretched across the whole width and the buttons stay on screen.
+        Row(modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                Header()
+                Hero(Modifier.fillMaxWidth())
+            }
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { Actions() }
+        }
+    } else {
+        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Header()
+            Hero(Modifier.fillMaxWidth())
+            Spacer(Modifier.height(16.dp))
+            Actions()
+        }
     }
 }
 

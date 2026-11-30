@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,6 +60,11 @@ import com.simbuild.lumora.core.settings.AppSettings
 import com.simbuild.lumora.core.settings.ClockFont
 import com.simbuild.lumora.core.settings.ClockLook
 import com.simbuild.lumora.core.settings.ClockWeight
+import com.simbuild.lumora.core.settings.TextSizePreset
+import com.simbuild.lumora.core.settings.sizePreset
+import com.simbuild.lumora.core.settings.withDefaultSizes
+import com.simbuild.lumora.core.settings.withPreset
+import com.simbuild.lumora.ui.isLandscape
 import com.simbuild.lumora.core.settings.look
 import com.simbuild.lumora.core.settings.withLook
 import com.simbuild.lumora.core.theme.BackgroundKind
@@ -137,27 +144,27 @@ private fun EditGlobalLook(
     val frame = rememberClockFrame(settings.withLook(draft))
     val theme = ThemeCatalog.resolveOrDefault(settings.themeId)
 
-    Column(modifier.fillMaxSize()) {
-        PreviewBox { ThemeSurface(settings.themeId, frame, customThemes, Modifier.fillMaxSize(), photoMaxEdge = 700) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text("Customize clock", style = MaterialTheme.typography.titleLarge)
-            Text(
-                "Theme: ${theme.displayName}. These settings apply to every built-in theme.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            LookControls(draft) { draft = it }
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { draft = draft.reset() }, enabled = !draft.isDefault) { Text("Reset") }
-                Button(onClick = { saveDialog = true }) { Text("Save as my theme") }
-            }
-            Text(
-                "A saved theme keeps this look and lets you add a colour or photo background.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
-            )
+    PreviewAndControls(
+        modifier,
+        preview = { PreviewBox { ThemeSurface(settings.themeId, frame, customThemes, Modifier.fillMaxSize(), photoMaxEdge = 700) } },
+    ) {
+        Text("Customize clock", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Theme: ${theme.displayName}. These settings apply to every built-in theme.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        LookControls(draft) { draft = it }
+        Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { draft = draft.reset() }, enabled = !draft.isDefault) { Text("Reset") }
+            Button(onClick = { saveDialog = true }) { Text("Save as my theme") }
         }
+        Text(
+            "A saved theme keeps this look and lets you add a colour or photo background.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+        )
     }
 
     if (saveDialog) {
@@ -219,91 +226,120 @@ private fun EditCustomTheme(
 
     val frame = rememberClockFrame(settings)
 
-    Column(modifier.fillMaxSize()) {
-        PreviewBox { CustomThemeSurface(draft, frame, Modifier.fillMaxSize(), photoMaxEdge = 700) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text("Edit my theme", style = MaterialTheme.typography.titleLarge)
+    PreviewAndControls(
+        modifier,
+        preview = { PreviewBox { CustomThemeSurface(draft, frame, Modifier.fillMaxSize(), photoMaxEdge = 700) } },
+    ) {
+        Text("Edit my theme", style = MaterialTheme.typography.titleLarge)
 
-            OutlinedTextField(
-                value = draft.name,
-                onValueChange = { draft = draft.copy(name = it.take(CustomTheme.MAX_NAME)) },
-                label = { Text("Theme name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        OutlinedTextField(
+            value = draft.name,
+            onValueChange = { draft = draft.copy(name = it.take(CustomTheme.MAX_NAME)) },
+            label = { Text("Theme name") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        )
+
+        SectionTitle("Clock face")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeCatalog.all.filter { it.id !in ThemeCatalog.TEMPLATE_IDS }.forEach { t ->
+                FilterChip(
+                    selected = draft.baseThemeId == t.id,
+                    onClick = { draft = draft.copy(baseThemeId = t.id) },
+                    label = { Text(t.displayName) },
+                )
+            }
+        }
+        Text(
+            "On a colour or photo background the face's own artwork is hidden so your background shows through.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        SectionTitle("Background")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = draft.background == BackgroundKind.COLOR,
+                onClick = { draft = draft.copy(background = BackgroundKind.COLOR) },
+                label = { Text("Colour") },
             )
-
-            SectionTitle("Clock face")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ThemeCatalog.all.filter { it.id !in ThemeCatalog.TEMPLATE_IDS }.forEach { t ->
-                    FilterChip(
-                        selected = draft.baseThemeId == t.id,
-                        onClick = { draft = draft.copy(baseThemeId = t.id) },
-                        label = { Text(t.displayName) },
-                    )
+            FilterChip(
+                selected = draft.background == BackgroundKind.PHOTO,
+                onClick = {
+                    if (draft.photoFile != null) draft = draft.copy(background = BackgroundKind.PHOTO)
+                    else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                label = { Text("Photo") },
+            )
+        }
+        if (draft.background == BackgroundKind.COLOR) {
+            ColorPicker(
+                label = "Background colour",
+                value = draft.backgroundColor,
+                noneLabel = null,
+                onPick = { draft = draft.copy(backgroundColor = it ?: "#000000") },
+            )
+        } else {
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
+                    Text("Change photo")
                 }
+                TextButton(onClick = { draft = draft.copy(background = BackgroundKind.COLOR, photoFile = null) }) { Text("Remove photo") }
             }
             Text(
-                "On a colour or photo background the face's own artwork is hidden so your background shows through.",
+                "The photo is copied into Lumora's private storage. It never leaves your device and its location data is removed.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-
-            SectionTitle("Background")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = draft.background == BackgroundKind.COLOR,
-                    onClick = { draft = draft.copy(background = BackgroundKind.COLOR) },
-                    label = { Text("Colour") },
-                )
-                FilterChip(
-                    selected = draft.background == BackgroundKind.PHOTO,
-                    onClick = {
-                        if (draft.photoFile != null) draft = draft.copy(background = BackgroundKind.PHOTO)
-                        else picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    },
-                    label = { Text("Photo") },
-                )
+            SliderRow("Darken photo", "${(draft.dim * 100).toInt()}%", draft.dim, 0f, 1f) { draft = draft.copy(dim = it) }
+            SliderRow("Blur (Android 12 and newer)", "${draft.blur.toInt()}", draft.blur, 0f, 25f) { draft = draft.copy(blur = it) }
+            SliderRow("Zoom", "%.1fx".format(draft.zoom), draft.zoom, 1f, CustomTheme.MAX_ZOOM) { draft = draft.copy(zoom = it) }
+            if (draft.zoom > 1.01f) {
+                SliderRow("Move photo left / right", "%+.2f".format(draft.panX), draft.panX, -1f, 1f) { draft = draft.copy(panX = it) }
+                SliderRow("Move photo up / down", "%+.2f".format(draft.panY), draft.panY, -1f, 1f) { draft = draft.copy(panY = it) }
             }
-            if (draft.background == BackgroundKind.COLOR) {
-                ColorPicker(
-                    label = "Background colour",
-                    value = draft.backgroundColor,
-                    noneLabel = null,
-                    onPick = { draft = draft.copy(backgroundColor = it ?: "#000000") },
-                )
-            } else {
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                        Text("Change photo")
-                    }
-                    TextButton(onClick = { draft = draft.copy(background = BackgroundKind.COLOR, photoFile = null) }) { Text("Remove photo") }
-                }
-                Text(
-                    "The photo is copied into Lumora's private storage. It never leaves your device and its location data is removed.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SliderRow("Darken photo", "${(draft.dim * 100).toInt()}%", draft.dim, 0f, 1f) { draft = draft.copy(dim = it) }
-                SliderRow("Blur (Android 12 and newer)", "${draft.blur.toInt()}", draft.blur, 0f, 25f) { draft = draft.copy(blur = it) }
-                SliderRow("Zoom", "%.1fx".format(draft.zoom), draft.zoom, 1f, CustomTheme.MAX_ZOOM) { draft = draft.copy(zoom = it) }
-                if (draft.zoom > 1.01f) {
-                    SliderRow("Move photo left / right", "%+.2f".format(draft.panX), draft.panX, -1f, 1f) { draft = draft.copy(panX = it) }
-                    SliderRow("Move photo up / down", "%+.2f".format(draft.panY), draft.panY, -1f, 1f) { draft = draft.copy(panY = it) }
-                }
-            }
-
-            SectionTitle("Clock text")
-            LookControls(draft.look()) { draft = draft.withLook(it) }
-            OutlinedButton(
-                onClick = { draft = draft.withLook(draft.look().reset()) },
-                enabled = !draft.look().isDefault,
-                modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
-            ) { Text("Reset text settings") }
         }
+
+        SectionTitle("Clock text")
+        LookControls(draft.look()) { draft = draft.withLook(it) }
+        OutlinedButton(
+            onClick = { draft = draft.withLook(draft.look().reset()) },
+            enabled = !draft.look().isDefault,
+            modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
+        ) { Text("Reset text settings") }
     }
 }
 
 // ---- shared controls ----------------------------------------------------------------------
+
+/**
+ * Portrait: the preview on top and the controls scrolling below it. Landscape: the preview on the left
+ * and the controls scrolling on the right, so the preview never pushes the controls off a short screen.
+ */
+@Composable
+private fun PreviewAndControls(
+    modifier: Modifier,
+    preview: @Composable () -> Unit,
+    controls: @Composable ColumnScope.() -> Unit,
+) {
+    if (isLandscape()) {
+        Row(modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) { preview() }
+            Column(
+                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                content = controls,
+            )
+        }
+    } else {
+        Column(modifier.fillMaxSize()) {
+            preview()
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+                content = controls,
+            )
+        }
+    }
+}
 
 @Composable
 private fun PreviewBox(content: @Composable () -> Unit) {
@@ -330,11 +366,24 @@ private fun SectionTitle(text: String) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LookControls(look: ClockLook, onLook: (ClockLook) -> Unit) {
+    SectionTitle("Text size")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextSizePreset.entries.forEach { p ->
+            FilterChip(
+                selected = look.sizePreset() == p,
+                onClick = { onLook(look.withPreset(p)) },
+                label = { Text(p.label) },
+            )
+        }
+    }
     SliderRow("Clock size", "${(look.clockScale * 100).toInt()}%", look.clockScale, AppSettings.SCALE_MIN, AppSettings.SCALE_MAX) {
         onLook(look.copy(clockScale = it))
     }
     SliderRow("Date & battery text size", "${(look.infoScale * 100).toInt()}%", look.infoScale, AppSettings.INFO_SCALE_MIN, AppSettings.INFO_SCALE_MAX) {
         onLook(look.copy(infoScale = it))
+    }
+    TextButton(onClick = { onLook(look.withDefaultSizes()) }, enabled = look.sizePreset() != TextSizePreset.DEFAULT) {
+        Text("Reset text size to default")
     }
     SliderRow("Position left / right", "%+.2f".format(look.positionX), look.positionX, -AppSettings.POSITION_LIMIT, AppSettings.POSITION_LIMIT) {
         onLook(look.copy(positionX = it))

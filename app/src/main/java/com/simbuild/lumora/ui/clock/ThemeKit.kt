@@ -79,7 +79,10 @@ internal fun Stage(
         contentAlignment = BiasAlignment(frame.positionX, frame.positionY),
     ) {
         val metrics = Metrics(
-            unit = minOf(maxWidth.value / 3.3f, maxHeight.value / 1.7f) * frame.scale,
+            // The size slider can go well above 100%; cap the result so the time text can never be wider
+            // or taller than the space it is drawn in (which would clip or wrap it).
+            unit = (minOf(maxWidth.value / 3.3f, maxHeight.value / 1.7f) * frame.scale)
+                .coerceAtMost(minOf(maxWidth.value / 2.7f, maxHeight.value / 1.4f)),
             width = maxWidth.value,
             height = maxHeight.value,
             scale = frame.scale,
