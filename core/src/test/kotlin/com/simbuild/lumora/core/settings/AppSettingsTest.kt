@@ -18,6 +18,12 @@ class AppSettingsTest {
     }
 
     @Test
+    fun clockOpensOnLaunchByDefaultAndTheChoiceIsKept() {
+        assertTrue(AppSettings.fromRaw(RawSettings()).openClockOnLaunch)
+        assertFalse(AppSettings.fromRaw(RawSettings(openClockOnLaunch = false)).openClockOnLaunch)
+    }
+
+    @Test
     fun previewsAndChargingAutomationAreOffByDefault() {
         val s = AppSettings.fromRaw(RawSettings())
         assertFalse(s.preview.enabled)

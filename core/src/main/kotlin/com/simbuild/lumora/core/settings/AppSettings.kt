@@ -65,6 +65,7 @@ data class RawSettings(
     val showSender: Boolean? = null,
     val privacyMode: Boolean? = null,
     val allowedPackages: Set<String>? = null,
+    val openClockOnLaunch: Boolean? = null,
 )
 
 /**
@@ -95,6 +96,8 @@ data class AppSettings(
     val chargingEnd: ChargingEndBehavior = ChargingEndBehavior.STAY,
     val onboardingDone: Boolean = false,
     val preview: PreviewSettings = PreviewSettings(),
+    /** Open the full-screen clock straight away when Lumora is launched (after the first-run introduction). */
+    val openClockOnLaunch: Boolean = true,
 ) {
     /** True when any manual clock customisation differs from the defaults. */
     val isCustomised: Boolean
@@ -160,6 +163,7 @@ data class AppSettings(
                     privacyMode = raw.privacyMode ?: dp.privacyMode,
                     allowedPackages = raw.allowedPackages.orEmpty().filter { it.isNotBlank() && it.length <= 200 }.take(500).toSet(),
                 ),
+                openClockOnLaunch = raw.openClockOnLaunch ?: d.openClockOnLaunch,
             )
         }
     }

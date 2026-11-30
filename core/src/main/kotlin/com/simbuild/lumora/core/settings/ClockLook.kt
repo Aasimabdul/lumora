@@ -36,6 +36,25 @@ data class ClockLook(
     val isDefault: Boolean get() = this == ClockLook(showDate = showDate, showBattery = showBattery)
 }
 
+/** Quick text-size choices: a main clock size and a date / battery size that look right together. */
+enum class TextSizePreset(val label: String, val clockScale: Float, val infoScale: Float) {
+    SMALL("Small", 0.75f, 0.8f),
+    DEFAULT("Default", 1f, 1f),
+    LARGE("Large", 1.25f, 1.3f),
+    EXTRA_LARGE("Extra large", 1.45f, 1.6f),
+}
+
+/** Applies [preset] to the clock and date / battery sizes only; everything else is kept. */
+fun ClockLook.withPreset(preset: TextSizePreset): ClockLook =
+    copy(clockScale = preset.clockScale, infoScale = preset.infoScale).sanitized()
+
+/** The preset these sizes exactly match, or null when the user has set a custom size. */
+fun ClockLook.sizePreset(): TextSizePreset? =
+    TextSizePreset.entries.firstOrNull { it.clockScale == clockScale && it.infoScale == infoScale }
+
+/** Same look with only the two text sizes back to default (position, colour, font and weight kept). */
+fun ClockLook.withDefaultSizes(): ClockLook = withPreset(TextSizePreset.DEFAULT)
+
 fun AppSettings.look(): ClockLook = ClockLook(
     clockScale, infoScale, positionX, positionY, textColor, font, weight, showDate, showBattery,
 )
