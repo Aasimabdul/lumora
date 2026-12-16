@@ -8,11 +8,13 @@ Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released v
 
 | Check | Result |
 | --- | --- |
-| `scripts/verify-core.sh` (compiles `core` and runs its JUnit tests with the Kotlin compiler bundled in Gradle) | PASS, 108 tests. Skips the JSON codecs and their tests (see the script header); those run in CI. |
+| `scripts/verify-core.sh` (compiles `core` and runs its JUnit tests with the Kotlin compiler bundled in Gradle) | PASS, 108 tests. Skips the JSON codecs and their tests (see the script header). The 18 `BackupCodec` tests ran in CI and passed. |
 | `cargo fmt --check`, `cargo test` (15 tests), `cargo clippy --all-targets --all-features -D warnings` in `rust-core` | PASS |
 | `scripts/syntax-check-app.sh` on the app files changed in "Unreleased" | PASS (parse-level only; the real compile is covered by the CI table below) |
 
-## Verified by GitHub Actions on commit `af1bd8a` (run https://github.com/Aasimabdul/lumora/actions/runs/49710208166)
+## Verified by GitHub Actions on commit `70a00e4` (run https://github.com/Aasimabdul/lumora/actions/runs/49745690696)
+
+This covers seconds, burn-in drift, and backup and restore, including the JSON `BackupCodec` tests that the offline script skips. The only later change is this documentation file.
 
 | Check | Result |
 | --- | --- |
@@ -39,7 +41,7 @@ Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released v
 - **Show seconds** (Settings > Clock, off by default). The clock then redraws once per second, waiting for each second boundary instead of polling. Themes that lay out hours and minutes separately (segment display, dot matrix, poster and stacked layouts) show hours and minutes only; seconds appear in themes that draw the full time string.
 - **Burn-in protection** (Settings > Clock, on by default). On the standby screen only, the clock moves by up to 2% of the screen size every 3 minutes, in a fixed 9-position cycle. This is a mitigation, **not** a guarantee against AMOLED burn-in. Elements that never change (for example a theme's own fixed decorations) are not moved separately from the clock.
 - **Backup and restore** (Settings > Backup and restore). *Save backup* writes one JSON file (clock settings and custom themes) through the system file picker, so no storage permission is needed. *Restore backup* validates the file, asks for confirmation, replaces the clock settings and merges the file's themes with yours by id (nothing is deleted). Notification-preview settings, charging automation, the first-launch flag and photos are never written to or read from a backup, so a file cannot switch those on. Invalid files are rejected with a message; invalid themes inside a good file are skipped. Limit: 100 saved themes.
-- New core code: `BackupCodec`, `BackupRestore`, `BurnInShift`, `ClockFormatter.millisUntilNextTick`, `FormattedTime.hour/minute/second`. new unit tests (offline-runnable ones: 40 so far; the codec tests run only in CI).
+- New core code: `BackupCodec`, `BackupRestore`, `BurnInShift`, `ClockFormatter.millisUntilNextTick`, `FormattedTime.hour/minute/second`. New unit tests: 40 that run offline (seconds, burn-in drift, settings, restore) and 18 `BackupCodec` tests that run only in CI.
 
 ## Themes
 
