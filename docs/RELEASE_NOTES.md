@@ -5,8 +5,8 @@ Not released: no tag or APK exists for these changes yet.
 **New**
 - Optional seconds on the clock (Settings > Clock, off by default). Themes that show hours and minutes in separate parts do not display seconds.
 - Burn-in protection (Settings > Clock, on by default): on the standby screen the clock drifts a few pixels every 3 minutes. It reduces, but does not prevent, AMOLED burn-in.
-
 - Backup and restore (Settings): save clock settings and custom themes to a JSON file and restore them later. Photos, notification previews and charging automation are not included.
+- Export a saved theme to a file and import one from a file (Themes screen). An imported theme is always added as a new theme and never replaces one you have; photos are not included.
 
 **Verified:** unit tests, lint and debug/release builds of both flavours pass in GitHub Actions. **Not verified:** behaviour on a real device (see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)).
 
