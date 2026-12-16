@@ -6,7 +6,7 @@ Not released: no tag or APK exists for these changes yet.
 - Optional seconds on the clock (Settings > Clock, off by default). Themes that show hours and minutes in separate parts do not display seconds.
 - Burn-in protection (Settings > Clock, on by default): on the standby screen the clock drifts a few pixels every 3 minutes. It reduces, but does not prevent, AMOLED burn-in.
 
-**Not verified:** the app was not compiled or run for these changes (see [docs/DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)).
+**Verified:** unit tests, lint and debug/release builds of both flavours pass in GitHub Actions. **Not verified:** behaviour on a real device (see [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)).
 
 ---
 

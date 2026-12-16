@@ -10,23 +10,29 @@ Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released v
 | --- | --- |
 | `scripts/verify-core.sh` (compiles `core` and runs its JUnit tests with the Kotlin compiler bundled in Gradle) | PASS, 95 tests. Skips the JSON codec and its tests (see the script header). |
 | `cargo fmt --check`, `cargo test` (15 tests), `cargo clippy --all-targets --all-features -D warnings` in `rust-core` | PASS |
-| `scripts/syntax-check-app.sh` on the app files changed in "Unreleased" | PASS. Parse-level only: it does **not** prove the code compiles. |
+| `scripts/syntax-check-app.sh` on the app files changed in "Unreleased" | PASS (parse-level only; the real compile is covered by the CI table below) |
 
-## Not verified for the "Unreleased" changes
+## Verified by GitHub Actions on commit `af1bd8a` (run https://github.com/Aasimabdul/lumora/actions/runs/49710208166)
+
+| Check | Result |
+| --- | --- |
+| `./gradlew :core:test :app:testStandardDebugUnitTest :app:testNotificationsDebugUnitTest` | PASS |
+| `./gradlew :app:lintStandardDebug :app:lintNotificationsDebug` | PASS |
+| `./gradlew :app:assembleStandardDebug :app:assembleNotificationsDebug` | PASS |
+| `./gradlew :app:assembleStandardRelease :app:assembleNotificationsRelease` (unsigned, R8) | PASS |
+| Standard release APK contains no notification-listener code; standard manifest has no listener permission | PASS |
+| `rust-core` fmt, test, clippy (Rust workflow) | PASS |
+| CodeQL, Security workflows | PASS |
+| Dependency review workflow | FAIL. The repository's Dependency graph is not enabled ("Dependency review is not supported on this repository"). This is a repository setting, not a code problem. |
+
+## Not verified
 
 | Item | Status |
 | --- | --- |
-| `./gradlew :core:test :app:testStandardDebugUnitTest :app:testNotificationsDebugUnitTest` | NOT RUN (needs Maven repositories and the Android SDK) |
-| `./gradlew :app:lintStandardDebug :app:lintNotificationsDebug` | NOT RUN |
-| `./gradlew :app:assembleStandardDebug :app:assembleNotificationsDebug` and the release variants | NOT RUN |
-| Standard APK contains no notification-listener code | NOT RUN for these changes. `ci.yml` performs this check on every push and pull request. |
-| JSON custom-theme codec tests | NOT RUN offline; they run in CI. |
 | Compose UI / instrumented tests | NOT STARTED |
 | Install and launch on a device or emulator; how seconds and the burn-in drift look on each theme | NOT RUN |
 | Signed release build (needs the owner's keystore secrets) | NOT DONE |
 | Rust used by the app (JNI/NDK) | NOT STARTED. The library is not linked into the app. |
-
-The last full GitHub Actions run of the whole pipeline on a released commit belongs to 1.2.3; check the Actions tab for the current result of any branch.
 
 ## Unreleased
 
