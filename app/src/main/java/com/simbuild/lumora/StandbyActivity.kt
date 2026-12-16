@@ -113,7 +113,7 @@ class StandbyActivity : ComponentActivity() {
         preview: com.simbuild.lumora.core.notifications.PreviewState,
         onExit: () -> Unit,
     ) {
-        val frame = rememberClockFrame(settings)
+        val frame = rememberClockFrame(settings, applyBurnInShift = true)
         var showExit by remember { mutableStateOf(false) }
 
         // The Exit button hides itself again after a few seconds.

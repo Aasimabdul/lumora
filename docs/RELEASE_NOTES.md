@@ -1,3 +1,15 @@
+# Unreleased (after 1.2.3)
+
+Not released: no tag or APK exists for these changes yet.
+
+**New**
+- Optional seconds on the clock (Settings > Clock, off by default). Themes that show hours and minutes in separate parts do not display seconds.
+- Burn-in protection (Settings > Clock, on by default): on the standby screen the clock drifts a few pixels every 3 minutes. It reduces, but does not prevent, AMOLED burn-in.
+
+**Not verified:** the app was not compiled or run for these changes (see [docs/DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md)).
+
+---
+
 # Lumora v1.2.3
 
 The standard build now contains **no notification-listener code at all** (class, manifest entry and settings access live only in the notifications flavor). In 1.2.2 the class was still compiled into the standard APK. CI now fails if the standard release APK references `NotificationListenerService`.

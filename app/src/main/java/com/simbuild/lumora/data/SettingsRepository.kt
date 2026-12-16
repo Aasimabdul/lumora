@@ -41,6 +41,8 @@ class SettingsRepository(context: Context) {
         val dateStyle = stringPreferencesKey("date_style")
         val showDate = booleanPreferencesKey("show_date")
         val showBattery = booleanPreferencesKey("show_battery")
+        val showSeconds = booleanPreferencesKey("show_seconds")
+        val burnInShift = booleanPreferencesKey("burn_in_shift")
         val clockScale = floatPreferencesKey("clock_scale")
         val infoScale = floatPreferencesKey("info_scale")
         val positionX = floatPreferencesKey("position_x")
@@ -98,6 +100,8 @@ class SettingsRepository(context: Context) {
             dateStyle = p[K.dateStyle],
             showDate = p[K.showDate],
             showBattery = p[K.showBattery],
+            showSeconds = p[K.showSeconds],
+            burnInShift = p[K.burnInShift],
             clockScale = p[K.clockScale],
             infoScale = p[K.infoScale],
             positionX = p[K.positionX],
@@ -124,6 +128,8 @@ class SettingsRepository(context: Context) {
         p[K.dateStyle] = s.dateStyle.name
         p[K.showDate] = s.showDate
         p[K.showBattery] = s.showBattery
+        p[K.showSeconds] = s.showSeconds
+        p[K.burnInShift] = s.burnInShift
         p[K.clockScale] = s.clockScale
         p[K.infoScale] = s.infoScale
         p[K.positionX] = s.positionX

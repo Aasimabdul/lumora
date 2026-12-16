@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.simbuild.lumora.core.battery.BatteryState
+import com.simbuild.lumora.core.clock.BurnInShift
 import com.simbuild.lumora.core.clock.ClockFormatter
 import com.simbuild.lumora.core.clock.FormattedTime
 import androidx.compose.ui.graphics.Color
@@ -60,6 +61,9 @@ data class ClockFrame(
     val weightOverride: FontWeight? = null,
     /** True when drawn over a user photo: themes must not paint their own background. */
     val overlay: Boolean = false,
+    /** Burn-in drift as a fraction of the stage width / height (0 when disabled). Applied by [Stage]. */
+    val shiftX: Float = 0f,
+    val shiftY: Float = 0f,
 )
 
 /** Main text/ink colour: the user's override if set, otherwise the theme's [default]. */
@@ -103,9 +107,12 @@ internal fun ClockWeight.toWeight(): FontWeight? = when (this) {
     ClockWeight.BLACK -> FontWeight.Black
 }
 
-/** Current instant, refreshed on every minute boundary and on time / zone / locale changes. */
+/**
+ * Current instant, refreshed on every minute boundary (every second boundary when [showSeconds]),
+ * and on time / zone / locale changes. It waits for the boundary rather than polling.
+ */
 @Composable
-fun rememberNow(): State<Instant> {
+fun rememberNow(showSeconds: Boolean = false): State<Instant> {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val now = remember { mutableStateOf(Instant.now()) }
@@ -128,12 +135,12 @@ fun rememberNow(): State<Instant> {
     }
 
     // Runs only while the screen is at least STARTED; restarts after a system time change.
-    LaunchedEffect(lifecycleOwner, systemChanges) {
+    LaunchedEffect(lifecycleOwner, systemChanges, showSeconds) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 val current = Instant.now()
                 now.value = current
-                delay(ClockFormatter.millisUntilNextMinute(current, ZoneId.systemDefault()))
+                delay(ClockFormatter.millisUntilNextTick(current, ZoneId.systemDefault(), showSeconds))
             }
         }
     }
@@ -172,16 +179,21 @@ fun rememberBattery(): State<BatteryState> {
     return state
 }
 
+/**
+ * [applyBurnInShift] is true only for the always-on standby screen; previews stay put.
+ * It still honours the user's [AppSettings.burnInShift] switch.
+ */
 @Composable
-fun rememberClockFrame(settings: AppSettings): ClockFrame {
-    val now by rememberNow()
+fun rememberClockFrame(settings: AppSettings, applyBurnInShift: Boolean = false): ClockFrame {
+    val now by rememberNow(settings.showSeconds)
     val battery by rememberBattery()
     val locale = LocalConfiguration.current.locales[0]
-    return remember(now, battery, locale, settings) {
+    return remember(now, battery, locale, settings, applyBurnInShift) {
         val zone = ZoneId.systemDefault()
+        val shift = if (applyBurnInShift && settings.burnInShift) BurnInShift.offset(now) else BurnInShift.Offset.NONE
         ClockFrame(
             zoned = now.atZone(zone),
-            time = ClockFormatter.time(now, zone, locale, settings.use24Hour),
+            time = ClockFormatter.time(now, zone, locale, settings.use24Hour, showSeconds = settings.showSeconds),
             weekday = ClockFormatter.weekday(now, zone, locale),
             date = ClockFormatter.date(now, zone, locale, settings.dateStyle),
             battery = battery,
@@ -194,6 +206,8 @@ fun rememberClockFrame(settings: AppSettings): ClockFrame {
             tint = parseHex(settings.textColor),
             font = settings.font.toFamily(),
             weightOverride = settings.weight.toWeight(),
+            shiftX = shift.x,
+            shiftY = shift.y,
         )
     }
 }
