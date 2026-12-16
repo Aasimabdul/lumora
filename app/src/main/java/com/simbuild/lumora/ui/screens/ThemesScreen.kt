@@ -68,11 +68,13 @@ fun ThemesScreen(
     onDuplicateCustom: (String) -> Unit,
     onDeleteCustom: (String) -> Unit,
     modifier: Modifier = Modifier,
+    share: ThemeShareActions? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(FILTER_ALL) }
     var deleting by remember { mutableStateOf<CustomTheme?>(null) }
     val frame = rememberClockFrame(settings)
+    val files = share?.let { rememberThemeFileActions(it) }
 
     val matchesQuery: (String) -> Boolean = { name -> query.isBlank() || name.contains(query.trim(), ignoreCase = true) }
     val builtIn = ThemeCatalog.all.filter { matchesQuery(it.displayName) }
@@ -120,6 +122,7 @@ fun ThemesScreen(
                         FilterChip(filter == c.name, { filter = c.name }, label = { Text(c.label) })
                     }
                 }
+                if (files != null) TextButton(onClick = files.import) { Text("Import a theme from a file") }
             }
         }
 
@@ -152,6 +155,9 @@ fun ThemesScreen(
                         TextButton(onClick = { onEditCustom(t.id) }) { Text("Edit") }
                         TextButton(onClick = { onDuplicateCustom(t.id) }) { Text("Copy") }
                         TextButton(onClick = { deleting = t }) { Text("Delete") }
+                    },
+                    secondaryActions = {
+                        if (files != null) TextButton(onClick = { files.export(t) }) { Text("Export to file") }
                     },
                 )
             }
@@ -216,6 +222,7 @@ private fun GalleryCard(
     thumbnail: @Composable () -> Unit,
     caption: String? = null,
     actions: (@Composable () -> Unit)? = null,
+    secondaryActions: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -254,5 +261,6 @@ private fun GalleryCard(
             }
         }
         if (actions != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { actions() }
+        if (secondaryActions != null) Row(Modifier.fillMaxWidth()) { secondaryActions() }
     }
 }

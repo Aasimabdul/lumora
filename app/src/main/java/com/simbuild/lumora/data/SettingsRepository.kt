@@ -19,6 +19,8 @@ import com.simbuild.lumora.core.backup.BackupContents
 import com.simbuild.lumora.core.backup.BackupRestore
 import com.simbuild.lumora.core.backup.RestoreOutcome
 import com.simbuild.lumora.core.settings.AppSettings
+import com.simbuild.lumora.core.theme.ThemeImport
+import com.simbuild.lumora.core.theme.ThemeShareCodec
 import com.simbuild.lumora.core.settings.RawSettings
 import com.simbuild.lumora.core.theme.CustomTheme
 import com.simbuild.lumora.core.theme.CustomThemeCodec
@@ -96,6 +98,23 @@ class SettingsRepository(context: Context) {
             prefs[K.customThemes] = CustomThemeCodec.encode(themes(CustomThemeCodec.decode(prefs[K.customThemes])))
             write(prefs, settings(read(prefs)))
         }
+    }
+
+    /** The saved theme [id] as theme-file text (see [ThemeShareCodec]), or null if there is no such theme. */
+    suspend fun exportTheme(id: String): String? {
+        val theme = CustomThemeCodec.decode(data.first()[K.customThemes]).firstOrNull { it.id == id } ?: return null
+        return ThemeShareCodec.encode(theme)
+    }
+
+    /** Adds [theme] as a new saved theme (see [ThemeImport]); false when the limit is reached. */
+    suspend fun addImportedTheme(theme: CustomTheme): Boolean {
+        var added = false
+        updateCustomThemes { list ->
+            val next = ThemeImport.add(list, theme)
+            added = next != null
+            next ?: list
+        }
+        return added
     }
 
     /** The current clock settings and saved themes as backup-file text (see [BackupCodec]). */

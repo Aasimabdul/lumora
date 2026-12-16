@@ -1,7 +1,5 @@
 package com.simbuild.lumora.ui.screens
 
-import android.content.Context
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -26,8 +24,6 @@ import com.simbuild.lumora.ui.SectionCard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 
 /** What the backup section needs from the app; implemented in MainActivity on top of the repository. */
 interface BackupActions {
@@ -40,8 +36,6 @@ interface BackupActions {
     /** Restores [text] (already accepted by [check]) and returns a message to show the user. */
     suspend fun restore(text: String): String
 }
-
-private const val MAX_BYTES = 2_000_000
 
 /**
  * Save the settings and custom themes to a file the user picks, or restore from one. The system
@@ -120,28 +114,5 @@ internal fun BackupSection(actions: BackupActions) {
             },
             dismissButton = { TextButton(onClick = { pending = null }) { Text("Cancel") } },
         )
-    }
-}
-
-private fun writeText(context: Context, uri: Uri, text: String) {
-    val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("Cannot open the file")
-    output.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-}
-
-/** Reads the file as UTF-8 text, or returns null when it is larger than [MAX_BYTES]. */
-private fun readText(context: Context, uri: Uri): String? {
-    val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
-    return input.use { stream ->
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(8 * 1024)
-        var total = 0
-        var tooBig = false
-        while (!tooBig) {
-            val n = stream.read(buffer)
-            if (n < 0) break
-            total += n
-            if (total > MAX_BYTES) tooBig = true else out.write(buffer, 0, n)
-        }
-        if (tooBig) null else String(out.toByteArray(), Charsets.UTF_8)
     }
 }

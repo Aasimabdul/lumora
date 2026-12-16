@@ -42,6 +42,7 @@ import com.simbuild.lumora.core.settings.AppSettings
 import com.simbuild.lumora.core.theme.CustomTheme
 import com.simbuild.lumora.core.theme.CustomThemes
 import com.simbuild.lumora.core.theme.ThemeCatalog
+import com.simbuild.lumora.core.theme.ThemeShareCodec
 import com.simbuild.lumora.ui.LumoraTheme
 import com.simbuild.lumora.ui.clock.rememberBattery
 import com.simbuild.lumora.ui.screens.BackupActions
@@ -50,6 +51,7 @@ import com.simbuild.lumora.ui.screens.DashboardScreen
 import com.simbuild.lumora.ui.screens.OnboardingScreen
 import com.simbuild.lumora.ui.screens.PrivacyScreen
 import com.simbuild.lumora.ui.screens.SettingsScreen
+import com.simbuild.lumora.ui.screens.ThemeShareActions
 import com.simbuild.lumora.ui.screens.ThemesScreen
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -99,6 +101,25 @@ class MainActivity : ComponentActivity() {
         var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
         val update: (AppSettings.() -> AppSettings) -> Unit = { change ->
             scope.launch { repo.update { it.change() } }
+        }
+        val themeShare = remember(repo) {
+            object : ThemeShareActions {
+                override suspend fun export(themeId: String): String? = repo.exportTheme(themeId)
+
+                override fun check(text: String): String? =
+                    (ThemeShareCodec.decode(text) as? ThemeShareCodec.Decoded.Failed)?.problem?.message
+
+                override suspend fun import(text: String): String =
+                    when (val decoded = ThemeShareCodec.decode(text)) {
+                        is ThemeShareCodec.Decoded.Failed -> decoded.problem.message
+                        is ThemeShareCodec.Decoded.Ok ->
+                            if (repo.addImportedTheme(decoded.theme)) {
+                                "Added “${decoded.theme.name}” to My themes."
+                            } else {
+                                "You already have ${CustomThemes.MAX_THEMES} themes. Delete one and try again."
+                            }
+                    }
+            }
         }
         val backup = remember(repo) {
             object : BackupActions {
@@ -214,6 +235,7 @@ class MainActivity : ComponentActivity() {
                         }
                     },
                     modifier = m,
+                    share = themeShare,
                 )
                 Tab.CUSTOMIZE -> CustomizeScreen(
                     settings = settings,
