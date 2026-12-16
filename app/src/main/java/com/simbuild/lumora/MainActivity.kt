@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.simbuild.lumora.core.backup.BackupCodec
 import com.simbuild.lumora.core.battery.ChargingEventDeduplicator
 import com.simbuild.lumora.core.settings.AppSettings
 import com.simbuild.lumora.core.theme.CustomTheme
@@ -43,6 +44,7 @@ import com.simbuild.lumora.core.theme.CustomThemes
 import com.simbuild.lumora.core.theme.ThemeCatalog
 import com.simbuild.lumora.ui.LumoraTheme
 import com.simbuild.lumora.ui.clock.rememberBattery
+import com.simbuild.lumora.ui.screens.BackupActions
 import com.simbuild.lumora.ui.screens.CustomizeScreen
 import com.simbuild.lumora.ui.screens.DashboardScreen
 import com.simbuild.lumora.ui.screens.OnboardingScreen
@@ -97,6 +99,24 @@ class MainActivity : ComponentActivity() {
         var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
         val update: (AppSettings.() -> AppSettings) -> Unit = { change ->
             scope.launch { repo.update { it.change() } }
+        }
+        val backup = remember(repo) {
+            object : BackupActions {
+                override suspend fun export(): String = repo.exportBackup()
+
+                override fun check(text: String): String? =
+                    (BackupCodec.decode(text) as? BackupCodec.Decoded.Failed)?.problem?.message
+
+                override suspend fun restore(text: String): String =
+                    when (val decoded = BackupCodec.decode(text)) {
+                        is BackupCodec.Decoded.Failed -> decoded.problem.message
+                        is BackupCodec.Decoded.Ok -> {
+                            val outcome = repo.restoreBackup(decoded.contents)
+                            val ignored = if (decoded.themesDropped > 0) " ${decoded.themesDropped} invalid theme(s) in the file were ignored." else ""
+                            outcome.summary() + ignored
+                        }
+                    }
+            }
         }
 
         // Optional charging automation. Android only lets an app open its own screen from the
@@ -212,6 +232,7 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     onChange = update,
                     modifier = m,
+                    backup = backup,
                 )
             }
         }

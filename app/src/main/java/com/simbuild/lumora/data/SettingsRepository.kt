@@ -14,12 +14,17 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.simbuild.lumora.core.backup.BackupCodec
+import com.simbuild.lumora.core.backup.BackupContents
+import com.simbuild.lumora.core.backup.BackupRestore
+import com.simbuild.lumora.core.backup.RestoreOutcome
 import com.simbuild.lumora.core.settings.AppSettings
 import com.simbuild.lumora.core.settings.RawSettings
 import com.simbuild.lumora.core.theme.CustomTheme
 import com.simbuild.lumora.core.theme.CustomThemeCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.lumoraDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -91,6 +96,24 @@ class SettingsRepository(context: Context) {
             prefs[K.customThemes] = CustomThemeCodec.encode(themes(CustomThemeCodec.decode(prefs[K.customThemes])))
             write(prefs, settings(read(prefs)))
         }
+    }
+
+    /** The current clock settings and saved themes as backup-file text (see [BackupCodec]). */
+    suspend fun exportBackup(): String {
+        val prefs = data.first()
+        return BackupCodec.encode(read(prefs), CustomThemeCodec.decode(prefs[K.customThemes]))
+    }
+
+    /** Merges [contents] into the stored settings and themes in one atomic write (see [BackupRestore]). */
+    suspend fun restoreBackup(contents: BackupContents): RestoreOutcome {
+        var outcome: RestoreOutcome? = null
+        store.edit { prefs ->
+            val result = BackupRestore.restore(read(prefs), CustomThemeCodec.decode(prefs[K.customThemes]), contents)
+            prefs[K.customThemes] = CustomThemeCodec.encode(result.themes)
+            write(prefs, result.settings)
+            outcome = result
+        }
+        return checkNotNull(outcome)
     }
 
     private fun read(p: Preferences): AppSettings = AppSettings.fromRaw(

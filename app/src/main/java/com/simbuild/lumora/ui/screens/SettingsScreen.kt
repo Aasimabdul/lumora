@@ -35,6 +35,7 @@ fun SettingsScreen(
     settings: AppSettings,
     onChange: ((AppSettings.() -> AppSettings)) -> Unit,
     modifier: Modifier = Modifier,
+    backup: BackupActions? = null,
 ) {
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
         Text("Settings", style = MaterialTheme.typography.headlineMedium)
@@ -88,6 +89,8 @@ fun SettingsScreen(
                 }
             }
         }
+
+        if (backup != null) BackupSection(backup)
 
         AboutSection(onShowIntro = { onChange { copy(onboardingDone = false) } })
     }
