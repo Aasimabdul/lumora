@@ -1,6 +1,6 @@
-# Unreleased (after 1.2.3)
+# Lumora v1.3.0
 
-Not released: no tag or APK exists for these changes yet.
+If this release is published without signing secrets, the APKs are signed with the Android **debug key** and the release is marked as a **pre-release**. They are not production-signed builds.
 
 **New**
 - Optional seconds on the clock (Settings > Clock, off by default). Themes that show hours and minutes in separate parts do not display seconds.

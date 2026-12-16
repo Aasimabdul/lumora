@@ -2,7 +2,7 @@
 
 _Last updated: 2026-12-16. Statuses: PASS, FAIL, BLOCKED, NOT RUN, NOT STARTED._
 
-Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released version 1.2.3).
+Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released version 1.2.3; 1.3.0 prepared in a release PR).
 
 ## Verified offline for the "Unreleased" changes (no Android SDK or Maven access)
 
