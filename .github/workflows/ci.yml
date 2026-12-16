@@ -48,8 +48,10 @@ jobs:
         if: failure()
         shell: bash
         run: |
+          # grep exits 1 when nothing matches; that must not stop this step (pipefail + -e).
+          set +e
           log="$RUNNER_TEMP/gradle-unit.log"
-          [ -f "$log" ] || exit 0
+          [ -f "$log" ] || { echo "::error title=Unit test failure details::no Gradle log was captured"; exit 0; }
           {
             echo "== compiler errors / failures =="
             grep -E "^e: |What went wrong|Caused by|FAILED$" "$log" | head -n 40
@@ -60,6 +62,7 @@ jobs:
           } > "$RUNNER_TEMP/failure-summary.txt"
           msg=$(sed -e 's/%/%25/g' -e 's/\r//g' "$RUNNER_TEMP/failure-summary.txt" | awk '{printf "%s%%0A", $0}')
           echo "::error title=Unit test failure details::${msg:0:60000}"
+          exit 0
       - name: Lint
         run: |
           ./gradlew :app:lintStandardDebug :app:lintNotificationsDebug || {
