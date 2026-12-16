@@ -1,30 +1,38 @@
 # Lumora — Development Status
 
-_Last updated: 2026-11-22. Statuses: PASS, FAIL, BLOCKED, NOT RUN, NOT STARTED._
+_Last updated: 2026-12-16. Statuses: PASS, FAIL, BLOCKED, NOT RUN, NOT STARTED._
 
-Repository: https://github.com/Aasimabdul/lumora (branch `main`).
+Repository: https://github.com/Aasimabdul/lumora (branch `main`, last released version 1.2.3).
 
-## Verified in GitHub Actions (CI run on commit b300484)
+## Verified offline for the "Unreleased" changes (no Android SDK or Maven access)
 
 | Check | Result |
 | --- | --- |
-| `cargo fmt --check`, `cargo test` (15 tests), `cargo clippy -D warnings` | PASS |
-| `./gradlew :core:test :app:testDebugUnitTest` (core: 55 tests) | PASS |
-| `./gradlew :app:lintDebug` | PASS |
-| `./gradlew :app:assembleDebug` | PASS |
-| APK inspection (`aapt2 dump badging`) | `com.simbuild.lumora`, versionName 0.1.0, versionCode 1 (1.1.0 / 2 in current source), compileSdk 35 |
+| `scripts/verify-core.sh` (compiles `core` and runs its JUnit tests with the Kotlin compiler bundled in Gradle) | PASS, 95 tests. Skips the JSON codec and its tests (see the script header). |
+| `cargo fmt --check`, `cargo test` (15 tests), `cargo clippy --all-targets --all-features -D warnings` in `rust-core` | PASS |
+| `scripts/syntax-check-app.sh` on the app files changed in "Unreleased" | PASS. Parse-level only: it does **not** prove the code compiles. |
 
-The app was first compiled in CI. Fixes needed on the way: `android.useAndroidX` in `gradle.properties`, an API-28 guard for display-cutout mode, and replacing `android-actions/setup-android` (license-acceptance failure) with a direct license step.
-
-## Not verified / not done
+## Not verified for the "Unreleased" changes
 
 | Item | Status |
 | --- | --- |
-| Install and launch on a device or emulator | NOT RUN |
-| Runtime behaviour: standby, notification previews, battery updates | NOT VERIFIED |
+| `./gradlew :core:test :app:testStandardDebugUnitTest :app:testNotificationsDebugUnitTest` | NOT RUN (needs Maven repositories and the Android SDK) |
+| `./gradlew :app:lintStandardDebug :app:lintNotificationsDebug` | NOT RUN |
+| `./gradlew :app:assembleStandardDebug :app:assembleNotificationsDebug` and the release variants | NOT RUN |
+| Standard APK contains no notification-listener code | NOT RUN for these changes. `ci.yml` performs this check on every push and pull request. |
+| JSON custom-theme codec tests | NOT RUN offline; they run in CI. |
 | Compose UI / instrumented tests | NOT STARTED |
-| Signed release build (needs owner's keystore secrets) | NOT DONE |
-| Rust used by the app (JNI/NDK) | NOT STARTED — library is not linked into the app |
+| Install and launch on a device or emulator; how seconds and the burn-in drift look on each theme | NOT RUN |
+| Signed release build (needs the owner's keystore secrets) | NOT DONE |
+| Rust used by the app (JNI/NDK) | NOT STARTED. The library is not linked into the app. |
+
+The last full GitHub Actions run of the whole pipeline on a released commit belongs to 1.2.3; check the Actions tab for the current result of any branch.
+
+## Unreleased
+
+- **Show seconds** (Settings > Clock, off by default). The clock then redraws once per second, waiting for each second boundary instead of polling. Themes that lay out hours and minutes separately (segment display, dot matrix, poster and stacked layouts) show hours and minutes only; seconds appear in themes that draw the full time string.
+- **Burn-in protection** (Settings > Clock, on by default). On the standby screen only, the clock moves by up to 2% of the screen size every 3 minutes, in a fixed 9-position cycle. This is a mitigation, **not** a guarantee against AMOLED burn-in. Elements that never change (for example a theme's own fixed decorations) are not moved separately from the clock.
+- New core code: `BurnInShift`, `ClockFormatter.millisUntilNextTick`, `FormattedTime.hour/minute/second`. 27 new unit tests.
 
 ## Themes
 

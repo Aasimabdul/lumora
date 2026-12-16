@@ -48,6 +48,8 @@ data class RawSettings(
     val dateStyle: String? = null,
     val showDate: Boolean? = null,
     val showBattery: Boolean? = null,
+    val showSeconds: Boolean? = null,
+    val burnInShift: Boolean? = null,
     val clockScale: Float? = null,
     val infoScale: Float? = null,
     val positionX: Float? = null,
@@ -78,6 +80,10 @@ data class AppSettings(
     val dateStyle: DateStyle = DateStyle.FULL,
     val showDate: Boolean = true,
     val showBattery: Boolean = true,
+    /** Adds seconds to the time and redraws every second instead of every minute. Off by default. */
+    val showSeconds: Boolean = false,
+    /** Slowly drifts the clock a few pixels to spread wear on AMOLED panels (a mitigation, not prevention). */
+    val burnInShift: Boolean = true,
     /** Multiplier for the main clock, [SCALE_MIN]..[SCALE_MAX]. */
     val clockScale: Float = 1f,
     /** Multiplier for date / battery text, [INFO_SCALE_MIN]..[INFO_SCALE_MAX]. */
@@ -139,6 +145,8 @@ data class AppSettings(
                 dateStyle = enumOr(raw.dateStyle, d.dateStyle),
                 showDate = raw.showDate ?: d.showDate,
                 showBattery = raw.showBattery ?: d.showBattery,
+                showSeconds = raw.showSeconds ?: d.showSeconds,
+                burnInShift = raw.burnInShift ?: d.burnInShift,
                 clockScale = clampFloat(raw.clockScale, d.clockScale, SCALE_MIN, SCALE_MAX),
                 infoScale = clampFloat(raw.infoScale, d.infoScale, INFO_SCALE_MIN, INFO_SCALE_MAX),
                 positionX = clampFloat(raw.positionX, d.positionX, -POSITION_LIMIT, POSITION_LIMIT),

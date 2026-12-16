@@ -41,6 +41,8 @@ fun SettingsScreen(
 
         SectionCard("Clock") {
             SwitchRow("24-hour time", settings.use24Hour) { onChange { copy(use24Hour = it) } }
+            SwitchRow("Show seconds", settings.showSeconds) { onChange { copy(showSeconds = it) } }
+            SwitchRow("Burn-in protection (drift position slowly)", settings.burnInShift) { onChange { copy(burnInShift = it) } }
             SwitchRow("Show date", settings.showDate) { onChange { copy(showDate = it) } }
             SwitchRow("Show battery", settings.showBattery) { onChange { copy(showBattery = it) } }
             Text("Date format", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))

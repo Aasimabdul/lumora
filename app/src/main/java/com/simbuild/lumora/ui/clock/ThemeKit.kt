@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -88,6 +89,7 @@ internal fun Stage(
             LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = frame.font)),
         ) {
             Column(
+                modifier = Modifier.offset(x = maxWidth * frame.shiftX, y = maxHeight * frame.shiftY),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) { content(metrics) }
@@ -144,8 +146,9 @@ internal val ClockFrame.hourDegrees: Double get() = (zoned.hour % 12) * 30.0 + z
 internal val ClockFrame.minuteDegrees: Double get() = zoned.minute * 6.0
 
 /** Hours as digits: `"09"` style in 24-hour mode, otherwise as in [FormattedTimeParts]. */
-internal val ClockFrame.hourText: String get() = time.digits.substringBefore(':')
-internal val ClockFrame.minuteText: String get() = time.digits.substringAfter(':')
+internal val ClockFrame.hourText: String get() = time.hour
+/** Minutes only. Themes that lay out hours and minutes separately do not show seconds. */
+internal val ClockFrame.minuteText: String get() = time.minute
 
 internal fun DrawScope.drawHand(center: Offset, degrees: Double, length: Float, width: Float, color: Color, tail: Float = 0f) {
     drawLine(
