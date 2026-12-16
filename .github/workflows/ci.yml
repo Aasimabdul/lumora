@@ -40,7 +40,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # :app is part of the build, so Gradle needs the Android SDK even for :core:test.
       - name: Unit tests
-        run: ./gradlew :core:test :app:testStandardDebugUnitTest :app:testNotificationsDebugUnitTest
+        shell: bash
+        run: ./gradlew :core:test :app:testStandardDebugUnitTest :app:testNotificationsDebugUnitTest 2>&1 | tee "$RUNNER_TEMP/gradle-unit.log"
+      # Actions logs need a sign-in to read, but annotations are public. On a failed unit-test run,
+      # put the compiler errors, failed tests and the end of the Gradle output in an annotation.
+      - name: Report unit-test failure details
+        if: failure()
+        shell: bash
+        run: |
+          log="$RUNNER_TEMP/gradle-unit.log"
+          [ -f "$log" ] || exit 0
+          {
+            echo "== compiler errors / failures =="
+            grep -E "^e: |What went wrong|Caused by|FAILED$" "$log" | head -n 40
+            echo "== failed test cases =="
+            grep -rh -A6 "<failure" --include='*.xml' core/build/test-results app/build/test-results 2>/dev/null | head -n 60
+            echo "== end of Gradle output =="
+            tail -n 40 "$log"
+          } > "$RUNNER_TEMP/failure-summary.txt"
+          msg=$(sed -e 's/%/%25/g' -e 's/\r//g' "$RUNNER_TEMP/failure-summary.txt" | awk '{printf "%s%%0A", $0}')
+          echo "::error title=Unit test failure details::${msg:0:60000}"
       - name: Lint
         run: |
           ./gradlew :app:lintStandardDebug :app:lintNotificationsDebug || {
